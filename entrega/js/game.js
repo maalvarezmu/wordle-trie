@@ -1,8 +1,6 @@
 import { Trie } from "./trie.js";
 
-// Declaración de variables y constantes
-
-const COLUMNS = localStorage.getItem("columns") ?? 5; // Longitud de la palabra
+const COLUMNS = localStorage.getItem("columns") ?? 5; // Word length
 const ROWS = 6;
 let LEMARIO;
 let LEMARIO2;
@@ -19,12 +17,9 @@ const state = {
   gameFinished: false,
 };
 
-// Función para obtener la información del archivo data.json donde estan guardadas las palabras
+// Loads the word list for the chosen length (cached in localStorage) and builds the Trie
 async function getInformation() {
-  if (
-    localStorage.getItem("lemario") == null ||
-    localStorage.getItem("cols") != COLUMNS
-  ) {
+  if (localStorage.getItem("lemario") == null || localStorage.getItem("cols") != COLUMNS) {
     const response = await fetch("./data.json");
     const data = await response.json();
     LEMARIO = Array.from(data[COLUMNS]).map((word) => word.toLowerCase());
@@ -45,11 +40,9 @@ async function getInformation() {
   startup();
 }
 
-// Función para seleccionar la palabra secreta
 function selectWord() {
-  const index = Math.floor(Math.random() * COUNT_WORDS); // Indice aleatorio
+  const index = Math.floor(Math.random() * COUNT_WORDS);
   state.secretWord = LEMARIO[index];
-  console.log(state.secretWord);
 }
 
 function countLetters() {
@@ -67,7 +60,6 @@ function countLetters() {
   }
 }
 
-// Función para actualizar el tablero
 function updateGrid() {
   if (state.currentRow >= ROWS) return;
   for (let y = 0; y < COLUMNS; y++) {
@@ -76,7 +68,6 @@ function updateGrid() {
   }
 }
 
-// Función para resetear el tablero
 function resetGrid() {
   state.grid = Array(ROWS)
     .fill()
@@ -96,7 +87,6 @@ function resetGrid() {
   registerKeyEvents();
 }
 
-// Función para dibujar cada caja del tablero
 function drawBox(container, x, y) {
   const box = document.createElement("div");
   box.className = "box";
@@ -106,7 +96,6 @@ function drawBox(container, x, y) {
   return box;
 }
 
-// Funcion para dibujar el tablero por primera vez
 function drawGrid(container) {
   const grid = document.createElement("div");
   grid.classList.add(`grid-${COLUMNS}`);
@@ -119,7 +108,6 @@ function drawGrid(container) {
   container.appendChild(grid);
 }
 
-// Función para obtener las teclas presionadas
 function registerKeyEvents() {
   document.body.onkeydown = (e) => {
     if (state.currentRow >= ROWS || state.gameFinished) return;
@@ -142,36 +130,31 @@ function registerKeyEvents() {
   };
 }
 
-// Función para verificar si la tecla presionada es una letra
 function isletter(key) {
   return key.length == 1 && key.match(/[a-zA-Z]/i);
 }
 
-// Función para agregar una letra a la fila actual
 function addLetter(letter) {
   if (state.currentCol == COLUMNS) return;
   state.grid[state.currentRow][state.currentCol] = letter.toLowerCase();
   state.currentCol++;
 }
 
-// Función para eliminar una letra de la fila actual
 function removeLetter() {
   if (state.currentCol == 0) return;
   state.grid[state.currentRow][state.currentCol - 1] = "";
   state.currentCol--;
 }
 
-// Función para obtener la palabra actual
 function getCurrentWord() {
   return state.grid[state.currentRow].join("");
 }
 
-// Función para verificar si la palabra existe y esta en el diccionario
 function isWordValid(word) {
   return LEMARIO2.search(word);
 }
 
-// Función para revelar la palabra
+// Colors each letter; repeated letters are only marked as many times as they appear
 function revealWord(word) {
   const animation_time = 100;
   const row = state.currentRow;
@@ -188,16 +171,19 @@ function revealWord(word) {
     const box = document.getElementById(`box${row}${i}`);
     const letter = box.textContent;
 
-    setTimeout(() => {
-      if (letter == state.secretWord[i]) {
-        box.classList.add("right");
-      } else if (state.secretWord.includes(letter) && tmp[letter] > 0) {
-        box.classList.add("wrong");
-        tmp[letter]--;
-      } else {
-        box.classList.add("empty");
-      }
-    }, (i + 1) * animation_time);
+    setTimeout(
+      () => {
+        if (letter == state.secretWord[i]) {
+          box.classList.add("right");
+        } else if (state.secretWord.includes(letter) && tmp[letter] > 0) {
+          box.classList.add("wrong");
+          tmp[letter]--;
+        } else {
+          box.classList.add("empty");
+        }
+      },
+      (i + 1) * animation_time,
+    );
 
     box.classList.add("animated");
     box.style.animationDelay = `${animation_time * i}ms`;
@@ -206,34 +192,29 @@ function revealWord(word) {
   const isWinner = state.secretWord === word;
   const isGameOver = state.currentRow + 1 >= ROWS;
   state.gameFinished = isWinner || isGameOver;
-  setTimeout(() => {
-    if (isWinner) {
-      alert("Ganaste bro");
-      localStorage.setItem("wins", parseInt(localStorage.getItem("wins")) + 1);
-    } else if (isGameOver) {
-      alert(`Tan facil que era adivinar... ${state.secretWord}?`);
-      localStorage.setItem(
-        "fails",
-        parseInt(localStorage.getItem("fails")) + 1
-      );
-    }
-    score();
-  }, COLUMNS * animation_time + 100);
+  setTimeout(
+    () => {
+      if (isWinner) {
+        alert("Ganaste bro");
+        localStorage.setItem("wins", parseInt(localStorage.getItem("wins")) + 1);
+      } else if (isGameOver) {
+        alert(`Tan facil que era adivinar... ${state.secretWord}?`);
+        localStorage.setItem("fails", parseInt(localStorage.getItem("fails")) + 1);
+      }
+      score();
+    },
+    COLUMNS * animation_time + 100,
+  );
 }
 
-// Función para iniciar el juego
 function startup() {
   const game = document.getElementById("game");
   drawGrid(game);
   registerKeyEvents();
 }
 
-// Función para anotar puntos
 function score() {
-  if (
-    localStorage.getItem("wins") == null ||
-    localStorage.getItem("fails") == null
-  ) {
+  if (localStorage.getItem("wins") == null || localStorage.getItem("fails") == null) {
     localStorage.setItem("wins", 0);
     localStorage.setItem("fails", 0);
   }
@@ -247,6 +228,5 @@ const home = document.getElementById("home");
 reload.addEventListener("click", resetGrid);
 home.addEventListener("click", () => (window.location.href = "index.html"));
 
-// Acá comienza todo
 score();
 getInformation();
