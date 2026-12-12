@@ -1,64 +1,115 @@
-# Wordle — con motor de validación propio (Trie)
+# Wordle Trie: a word game with its own validation engine
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat)
 
-Proyecto realizado para la materia de **Estructuras de Datos** de la Universidad Nacional de Colombia. Recreación del clásico juego de palabras [Wordle](https://lapalabradeldia.com/), construida con HTML, CSS y JavaScript sobre [Vite](https://vitejs.dev/).
+> A Spanish Wordle with words of 4 to 8 letters, where every guess is validated against a dictionary of 33,974 words using a Trie written from scratch.
 
-La particularidad de esta implementación es que la validación de palabras **no depende de ninguna librería externa ni de una búsqueda lineal**: el diccionario está indexado en un **Trie** construido desde cero, lo que permite verificar en tiempo eficiente si una palabra existe y buscar coincidencias por prefijo — la misma técnica usada en sistemas de autocompletado y correctores ortográficos.
+## The idea
 
-## Vista previa
+A data structures course is more convincing when the structure does real work. Here the Trie is not an isolated exercise: it decides, on every Enter, whether what the player typed is a word.
 
-<img src="./public/preview.png">
+| At a glance | |
+|---|---|
+| **Type** | Team project, Data Structures course, Universidad Nacional de Colombia |
+| **Dependencies** | None at runtime; Vite for development |
+| **Dictionary** | 33,974 words grouped by length |
+| **Language** | Spanish |
 
-## Detalles técnicos: ¿por qué un Trie?
+## Preview
 
-Para validar si una palabra ingresada por el usuario existe en el diccionario, en vez de recorrer un arreglo con miles de palabras (`O(n · L)` por búsqueda), el diccionario se indexa una sola vez en un Trie al iniciar la aplicación. Esto permite:
+![A winning game in five attempts](./public/preview.png)
 
-- **Validación en O(L)**, donde `L` es la longitud de la palabra, sin importar el tamaño del diccionario.
-- Una base reutilizable para features futuras como sugerencias por prefijo o autocompletado.
+## How to play
 
-## Comenzando
+1. Choose a word length from 4 to 8.
+2. Guess the hidden word in six attempts.
+3. Read the colors after each guess:
 
-### Prerrequisitos
+| Color | Meaning |
+|---|---|
+| 🟩 Green | Right letter, right position |
+| 🟨 Yellow | The letter is in the word, in another position |
+| ⬜ Gray | No remaining occurrence of that letter |
 
-Tener `npm` instalado. Si no lo tienes, descárgalo desde el [sitio oficial de Node.js](https://nodejs.org/).
+Wins and losses are kept in the browser.
 
-### Instalación
+## Under the hood
 
-1. Clona este repositorio:
+### The Trie
 
-   ```bash
-   git clone https://github.com/maalvarezmu/wordle-trie.git
-   ```
+Words share their prefixes, so each letter is stored once per path:
 
-2. Instala las dependencias y ejecútalo en modo desarrollo:
+```mermaid
+flowchart TD
+    R((root)) --> C((c))
+    C --> A((a))
+    A --> S((s))
+    S --> A2((a ✓))
+    S --> O((o ✓))
+    A --> R2((r))
+    R2 --> O2((o ✓))
+```
 
-   ```bash
-   npm install
-   npm run dev
-   ```
+`casa`, `caso` and `caro` share `ca`.
 
-3. Alternativamente, abre la carpeta `entrega/index` en tu navegador, o usa la extensión [Live Server](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer) desde tu editor.
+| Operation | Time | Used for |
+|---|---|---|
+| `insert(word)` | O(L) | Building the index |
+| `search(word)` | O(L) | Validating a guess |
+| `startsWithPrefix(prefix)` | O(L) | Ready for suggestions |
 
-## Construido con
+`L` is the word length. A linear scan would cost `O(n · L)` per guess over `n` words.
 
-- [Vite](https://vitejs.dev/) — Bundler
-- [CSS](https://developer.mozilla.org/es/docs/Web/CSS) — Lenguaje de estilos
-- [JavaScript](https://developer.mozilla.org/es/docs/Web/JavaScript) — Lenguaje de programación, incluyendo la implementación propia del Trie
+### Coloring repeated letters correctly
 
-## Contribuyendo
+The naive approach paints a letter yellow every time it appears in the secret word. This game counts how many times each letter occurs, reserves the exact matches first and only then assigns yellows, so a repeated letter is never over-reported.
 
-Aprecio cualquier sugerencia para mejorar el contenido de este proyecto. Si deseas contribuir, por favor crea un "issue" en el repositorio o contáctame directamente. Valoraré tus aportes para mejorar este repositorio.
+### Loading the dictionary
 
-## Autores
+Only the list for the selected length is indexed, and it is cached in `localStorage` to avoid downloading it again.
 
-- **Mateo Álvarez Murillo** [maalvarezmu](https://github.com/maalvarezmu)
-- **Efraín Gómez Ramírez** [EfraGR](https://github.com/EfraGR)
-- **Libardo Jose Navarro Pedrozo** [LibardoNavarro](https://github.com/LibardoNavarro)
+| Length | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|
+| Words | 1,624 | 4,103 | 6,888 | 10,024 | 11,335 |
 
-## Licencia
+## Tech stack
 
-Los códigos incluidos en este proyecto están bajo la Licencia MIT. Para obtener más información, consulta el archivo [LICENSE](LICENSE) en la raíz del repositorio.
+| Layer | Technology |
+|---|---|
+| Logic | JavaScript (ES modules) |
+| Interface | HTML, CSS Grid and Flexbox |
+| Tooling | Vite, Prettier |
+
+## Getting started
+
+```bash
+git clone https://github.com/maalvarezmu/wordle-trie.git
+cd wordle-trie
+npm install
+npm run dev
+```
+
+A version without the build tool lives in `entrega/`. Serve it with a local server such as VS Code Live Server, because browsers block JavaScript modules opened as files.
+
+## Project structure
+
+```text
+index.html, game.html    Difficulty menu and board
+js/trie.js               Trie implementation
+js/game.js               Game logic
+data.json                Words grouped by length
+entrega/                 Course submission version
+```
+
+## Authors
+
+- **Mateo Álvarez Murillo** · [maalvarezmu](https://github.com/maalvarezmu)
+- **Efraín Gómez Ramírez** · [EfraGR](https://github.com/EfraGR)
+- **Libardo Jose Navarro Pedrozo** · [LibardoNavarro](https://github.com/LibardoNavarro)
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).
